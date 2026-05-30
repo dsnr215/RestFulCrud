@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- namespace: Mapper 인터페이스와 연결하는 전체 경로 -->
+<mapper namespace="kr.or.ddit.member.mapper.MemberMapper">
+	
+	<!-- VO의 property 와 DB의 column 이 대칭되며 매핑 -->
+   	<resultMap type="memberVO" id="memberMap">
+   		<result property="memId" 	  column="MEM_ID"/>
+		<result property="memName" 	  column="MEM_NAME"/>
+		<result property="memTel"     column="MEM_TEL"/>
+		<result property="memAddr" 	  column="MEM_ADDR"/>
+   	</resultMap>
+   	
+   	<!-- 검색 조건 필터 sql -->
+	<sql id="where">
+	    <if test="mode!=null and mode!=''"><!-- mode가 있는경우 검색 -->
+	       <if test="mode=='memId'">
+	          AND MEM_ID 	LIKE '%' || #{keyword} || '%'
+	       </if>
+	       <if test="mode=='memAddr'">
+	          AND MEM_ADDR 	LIKE '%' || #{keyword} || '%'
+	       </if>
+	    </if>
+	    <if test="mode==null or mode==''">
+	       AND(
+	          MEM_ID 	LIKE '%' || #{keyword} || '%' OR
+	          MEM_NAME 	LIKE '%' || #{keyword} || '%' OR
+	          MEM_TEL 	LIKE '%' || #{keyword} || '%' OR
+	          MEM_ADDR 	LIKE '%' || #{keyword} || '%'
+	       )             
+	    </if>
+	</sql>
+	
+	<!-- create -->
+    <insert id="createPost" parameterType="MemberVO"><!-- alias: application.properties에서 설정 -->
+        INSERT INTO MEMBER(MEM_ID, MEM_NAME, MEM_TEL, MEM_ADDR)
+        VALUES(#{memId}, #{memName}, #{memTel}, #{memAddr})
+    </insert>
+
+    <!-- detail -->
+    <select id="detail" parameterType="String" resultMap="memberMap">
+        SELECT * FROM MEMBER
+        WHERE MEM_ID = #{memId}
+    </select>
+
+    <!-- update -->
+    <update id="update" parameterType="MemberVO">
+        UPDATE MEMBER
+        SET    MEM_NAME = #{memName},
+               MEM_TEL  = #{memTel},
+               MEM_ADDR = #{memAddr}
+        WHERE  MEM_ID   = #{memId}
+    </update>
+
+    <!-- delete -->
+    <delete id="delete" parameterType="String">
+        DELETE FROM MEMBER
+        WHERE MEM_ID = #{memId}
+    </delete>
+	
+	<!-- list -->
+	<select id="list" parameterType="hashMap" resultType="memberVO">
+        SELECT T.RNUM, T.MEM_ID, T.MEM_NAME, T.MEM_TEL, T.MEM_ADDR
+        FROM
+        (
+            SELECT ROW_NUMBER() OVER(ORDER BY MEM_ID DESC) RNUM,
+                   MEM_ID, MEM_NAME, MEM_TEL, MEM_ADDR
+            FROM MEMBER
+            WHERE 1 = 1
+            <include refid="where"/><!-- sql 불러오기 -->
+        ) T
+        WHERE 1=1
+        AND T.RNUM BETWEEN (#{currentPage}*10)-(10-1) AND (#{currentPage}*10)
+    </select>
+	
+	<select id="totalList" parameterType="hashMap" resultType="int">
+        SELECT COUNT(*)
+        FROM MEMBER
+        WHERE 1 = 1
+        <include refid="where"/><!-- sql 불러오기 -->
+    </select>
+</mapper>

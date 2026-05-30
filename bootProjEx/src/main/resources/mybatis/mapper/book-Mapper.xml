@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- namespace: Mapper 인터페이스와 연결하는 전체 경로 -->
+<mapper namespace="kr.or.ddit.mapper.BookMapper">
+	
+	<!-- VO의 property 와 DB의 column 이 대칭되며 매핑 -->
+   	<resultMap type="bookVO" id="bookMap">
+   		<result property="bookId" 	  column="BOOK_ID"/>
+		<result property="title" 	  column="TITLE"/>
+		<result property="category"   column="CATEGORY"/>
+		<result property="price" 	  column="PRICE"/>
+		<result property="contents"   column="CONTENTS" jdbcType="CLOB" javaType="java.lang.String"/><!-- CLOB 타입 지정 필수-->
+		<result property="insertDate" column="INSERT_DATE"/>
+   	</resultMap>
+	
+	
+	<insert id="createPost" parameterType="BookVO"><!-- alias: application.properties에서 설정 -->
+
+   	</insert>
+	
+</mapper>

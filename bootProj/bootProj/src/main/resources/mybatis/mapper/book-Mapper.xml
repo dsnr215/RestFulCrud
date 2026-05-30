@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.mapper.BookMapper">
+	<!-- 코드 재사용(리펙토링-기능 그대로 소스가 간결) -->
+	<sql id="where">
+		<!-- 드모르간 -->
+	    <if test="mode!=null and mode!=''"><!-- mode가 있다면 -->
+		    <if test="mode=='title'">
+		    	AND    TITLE    LIKE '%' || #{keyword} || '%'
+		    </if>
+		    <if test="mode=='category'">
+		    	AND    CATEGORY LIKE '%' || #{keyword} || '%'
+		    </if>
+		    <if test="mode=='price'">
+		    	AND    PRICE    LIKE '%' || #{keyword} || '%'
+		    </if>
+	    </if>
+	    <if test="mode==null or mode==''"><!-- mode가 없다면(자연어 검색) -->
+	    	AND(
+	    		TITLE    LIKE '%' || #{keyword} || '%' OR
+	    		CATEGORY LIKE '%' || #{keyword} || '%' OR
+	    		PRICE    LIKE '%' || #{keyword} || '%'
+	    	)		    	
+	    </if>
+	</sql>
+
+	<!--  [도서 등록]
+	  파라미터 : BookVO{bookId=0,title=개똥이,category=소설,price=12000,contents=내용,insertDate=null,fileGroupNo=20260429001}
+	  리턴타입 : int (insert, update, delete의 경우 int 타입으로 리턴)
+	 
+	public int createPost(BookVO bookVO);
+	
+	insert, update, delete 의 경우 resultType은 생략
+	
+	order="BEFORE" : 본 SQL 실행 전에 수행 / order="AFTER" : 본 SQL 실행 후에 수행
+	-->
+	<insert id="createPost" parameterType="BookVO">
+		<!-- BookVO{bookId=1,title=개똥이,category=소설,price=12000,contents=내용,insertDate=null,fileGroupNo=20260429001} -->
+		<selectKey resultType="int" order="BEFORE" keyProperty="bookId">
+			SELECT NVL(MAX(BOOK_ID),0) + 1 FROM BOOK
+		</selectKey>
+	
+		INSERT INTO BOOK(BOOK_ID, TITLE, CATEGORY, PRICE, CONTENTS, INSERT_DATE, FILE_GROUP_NO)
+		VALUES(#{bookId},#{title},#{category},#{price},#{contents},SYSDATE,#{fileGroupNo})
+	</insert>
+	
+	<!-- BOOK : FILE_GROUP = 1 : 1 -->
+	<resultMap type="bookVO" id="bookMap">
+		<result property="bookId"     column="BOOK_ID"/>
+		<result property="title"      column="TITLE"/>
+		<result property="category"   column="CATEGORY"/>
+		<result property="price"      column="PRICE"/>
+		<result property="contents"   column="CONTENTS" jdbcType="CLOB" javaType="java.lang.String" />
+		<result property="insertDate" column="INSERT_DATE"/>
+		<result property="fileGroupNo" column="FILE_GROUP_NO"/>
+		<association property="fileGroupVO" resultMap="fileGroupMap"></association>
+	</resultMap>
+	
+	<!-- FILE_GROUP : FILE_DETAIL = 1 : N -->
+	<resultMap type="fileGroupVO" id="fileGroupMap">
+		<result property="fileGroupNo" column="FILE_GROUP_NO"/>
+		<result property="fileRegdate" column="FILE_REGDATE"/>
+		<collection property="fileDetailVOList" resultMap="fileDetailMap"></collection>
+	</resultMap>
+	
+	<resultMap type="FileDetailVO" id="fileDetailMap">
+		<result property="fileSn" column="FILE_SN"/>
+		<result property="fileGroupNo" column="FILE_GROUP_NO"/>
+		<result property="fileOriginalName" column="FILE_ORIGINAL_NAME"/>
+		<result property="fileSaveName" column="FILE_SAVE_NAME"/>
+		<result property="fileSaveLocate" column="FILE_SAVE_LOCATE"/>
+		<result property="fileSize" column="FILE_SIZE"/>
+		<result property="fileExt" column="FILE_EXT"/>
+		<result property="fileMime" column="FILE_MIME"/>
+		<result property="fileFancysize" column="FILE_FANCYSIZE"/>
+		<result property="fileSaveDate" column="FILE_SAVE_DATE"/>
+		<result property="fileDowncount" column="FILE_DOWNCOUNT"/>
+	</resultMap>
+	
+	<!-- [도서 상세] 
+	  param bookId
+	  return BookVO{bookId=1,title=개똥이,category=소설,price=12000,contents=내용,insertDate=2026-04-21}
+	public BookVO detail(int bookId);
+	
+	CONTENTS 컬럼의 자료형 : CLOB(Character Large OBject) - 2GB
+	-->
+	<select id="detail" parameterType="int" resultMap="bookMap">
+		SELECT B.BOOK_ID, B.TITLE, B.CATEGORY, B.PRICE, B.CONTENTS
+		     , B.INSERT_DATE, B.FILE_GROUP_NO
+		     , FG.FILE_REGDATE
+		     , FD.FILE_SN, FD.FILE_ORIGINAL_NAME, FD.FILE_SAVE_NAME, FD.FILE_SAVE_LOCATE
+		     , FD.FILE_SIZE, FD.FILE_EXT, FD.FILE_MIME, FD.FILE_FANCYSIZE, FD.FILE_SAVE_DATE
+		     , FD.FILE_DOWNCOUNT
+		FROM   BOOK B LEFT OUTER JOIN FILE_GROUP  FG ON(B.FILE_GROUP_NO  = FG.FILE_GROUP_NO)
+		              LEFT OUTER JOIN FILE_DETAIL FD ON(FG.FILE_GROUP_NO = FD.FILE_GROUP_NO)
+		WHERE  B.BOOK_ID = #{bookId}
+	</select>
+	
+	<!--[도서 수정 실행]
+	 bookVO{bookId=2,title=개똥이,category=소설,price=12003,contents=내용}	 
+	 */
+	public int update(BookVO bookVO)
+	 -->
+	<update id="update" parameterType="bookVO">
+		UPDATE BOOK
+		SET    TITLE=#{title},CATEGORY=#{category},PRICE=#{price},CONTENTS=#{contents}
+		WHERE  BOOK_ID = #{bookId}
+	</update>
+	
+	<!--[도서 삭제 실행]
+	public int delete(int bookId)
+	 -->
+	 <delete id="delete" parameterType="int">
+	 	DELETE FROM BOOK
+		WHERE  BOOK_ID = #{bookId}
+	 </delete>
+	 
+	 <!-- [도서 목록]
+	 	map{currentPage=1,mode="",keyword=""}
+	 							인터페이스
+		public List<BookVO> list(Map<String,Object> map)
+		
+		ROW=행=튜플=레코드
+		
+									  구현클래스
+	  -->
+	  <select id="list" parameterType="hashMap" resultType="bookVO">
+	  	SELECT T.RNUM
+		     , T.BOOK_ID, T.TITLE, T.CATEGORY, T.PRICE, T.CONTENTS
+		FROM
+		(
+		    SELECT ROW_NUMBER() OVER(ORDER BY BOOK_ID DESC) RNUM
+		         , BOOK_ID, TITLE, CATEGORY, PRICE, CONTENTS
+		         , INSERT_DATE
+		    FROM   BOOK
+		    WHERE  1 = 1
+		    <include refid="where"></include>
+		) T
+		WHERE 1 = 1
+		AND   T.RNUM BETWEEN (#{currentPage} * 10) - (10 - 1) AND (#{currentPage} * 10)
+	  </select>
+	  
+	  <!-- [전체 행의 수] 
+	     @param map{currentPage=1,mode="",keyword=""}
+	     @return int
+		public int getTotal(Map<String, Object> map)
+	   -->
+	   <select id="getTotal" parameterType="hashMap" resultType="int">
+	   		SELECT COUNT(*)
+			FROM   BOOK
+			WHERE  1 = 1
+			<include refid="where"></include>
+	   </select>
+	   
+	   <!-- 
+	   [FILE_GROUP 테이블에 INSERT] 
+		 @param fileGroupVO
+		 @return int
+		public int insertFileGroup(FileGroupVO fileGroupVO)
+		
+		FILE_GROUP 테이블에 insert(1회 실행)
+		실행전 fileGroupVO{fileGroupNo=0,fileRegdate=null)
+		실행후 fileGroupVO{fileGroupNo=20260429001,fileRegdate=null) 왜냐하면 selectKey에 의해서..
+		public int insertFileGroup(FileGroupVO fileGroupVO)
+	    -->
+		<insert id="insertFileGroup" parameterType="fileGroupVO">
+			<selectKey resultType="long" order="BEFORE" keyProperty="fileGroupNo">
+				SELECT NVL(SUBSTR(MAX(FILE_GROUP_NO),1,8)
+				    || TRIM(TO_CHAR(SUBSTR(MAX(FILE_GROUP_NO),-3,3) + 1,'000')),
+				       TO_CHAR(SYSDATE,'YYYYMMDD"001"')) as rslt
+				FROM   FILE_GROUP
+				WHERE  SUBSTR(FILE_GROUP_NO,1,8) = TO_CHAR(SYSDATE,'YYYYMMDD')
+			</selectKey>
+			
+			INSERT INTO FILE_GROUP(FILE_GROUP_NO, FILE_REGDATE)
+			VALUES(#{fileGroupNo},SYSDATE)
+		</insert> 
+		
+		<!-- [FILE_DETAIL 테이블에 insert) 
+		  @param fileDetailVO
+		  @return int
+		public int insertFileDetail(FileDetailVO fileDetailVO)
+		  -->
+		<insert id="insertFileDetail">
+			<selectKey resultType="int" order="BEFORE" keyProperty="fileSn">
+				SELECT NVL(MAX(FILE_SN),0)+1 FROM FILE_DETAIL
+				WHERE  FILE_GROUP_NO = #{fileGroupNo}
+			</selectKey>
+		
+			INSERT INTO FILE_DETAIL(FILE_SN, FILE_GROUP_NO, FILE_ORIGINAL_NAME, FILE_SAVE_NAME, FILE_SAVE_LOCATE
+					, FILE_SIZE, FILE_EXT, FILE_MIME, FILE_FANCYSIZE, FILE_SAVE_DATE
+					, FILE_DOWNCOUNT)
+			VALUES(#{fileSn},#{fileGroupNo},#{fileOriginalName},#{fileSaveName},#{fileSaveLocate}
+				  ,#{fileSize},#{fileExt},#{fileMime},#{fileFancysize},SYSDATE
+				  ,#{fileDowncount})
+		</insert>
+</mapper>
+
+
+
+
+
+
+
+
+

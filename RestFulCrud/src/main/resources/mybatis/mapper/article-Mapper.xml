@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.mapper.ArticleMapper">
+	
+	<!-- 
+	//ARTICLE 테이블에 insert
+	
+	드루와 : articleVO{id=0,title=제목,content=내용1,createdAt=null}
+	가즈아 : articleVO{id=1,title=제목,content=내용1,createdAt=null}
+	
+	public int save(ArticleVO articleVO)
+	 -->
+	<insert id="save" parameterType="articleVO">
+		<selectKey resultType="int" order="BEFORE" keyProperty="id">
+			SELECT NVL(MAX(ID),0)+1 FROM ARTICLE
+		</selectKey>
+	
+		INSERT INTO ARTICLE(ID, TITLE, CONTENT, CREATED_AT)
+		VALUES(#{id},#{title},#{content},SYSDATE)
+	</insert>
+	
+	<!-- 글 목록
+	public List<ArticleVO> findAll(Map<String,Object> map) 
+	
+	map{currentPage=1,keyword=""}
+	 -->
+	<select id="findAll" parameterType="hashMap" resultType="articleVO">
+		WITH TBL AS (
+		    SELECT ROW_NUMBER() OVER(ORDER BY ID DESC) RNUM
+		         , ID, TITLE, CONTENT, CREATED_AT
+		    FROM   ARTICLE
+		)
+		SELECT TBL.RNUM, TBL.ID, TBL.TITLE, TBL.CONTENT, TBL.CREATED_AT
+		FROM   TBL
+		WHERE  1 = 1
+		AND    TBL.RNUM BETWEEN (#{currentPage} * 3) - (3 - 1) AND (#{currentPage} * 3)
+	</select>
+	
+	<!-- 글 상세
+	public ArticleVO getArticle(Long id) -->
+	<select id="getArticle" parameterType="long" resultType="articleVO">
+		SELECT ID, TITLE, CONTENT, CREATED_AT
+				 , TO_CHAR(CREATED_AT,'YYYY-MM-DD HH24:MI:SS') CREATED_AT_STR
+				 , EMAIL
+		FROM   ARTICLE
+		WHERE  ID = #{id}
+	</select>
+	
+	<!-- 글 수정 실행
+	articleVO{id=3,title=개똥이의 여행2,content=<p>ㄴㅇㄹㅇㄹㄴ2</p>,createAt=null}
+	
+	public int updatePut(ArticleVO articleVO) -->
+	<update id="updatePut" parameterType="articleVO">
+	  UPDATE ARTICLE
+      SET    TITLE = #{title}, CONTENT = #{content}
+      WHERE  ID = #{id}
+	</update>	
+	
+	<!-- 글 삭제 실행
+	public int delete(int id) -->
+	<delete id="delete" parameterType="int">
+		DELETE FROM ARTICLE
+		WHERE  ID = #{id}
+	</delete>
+	
+	<!-- 행의 개수(카디널리티)
+	public int getTotal(Map<String, Object> map) -->
+	<select id="getTotal" parameterType="hashMap" resultType="int">
+		SELECT COUNT(*)
+		FROM   ARTICLE
+	</select>
+</mapper>
+
+
+
+
+
+
+
+
+
+
+

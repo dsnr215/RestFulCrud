@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.mapper.UsersMapper">
+	
+	<!-- UsersVO : UserAuthVO = 1 : N -->
+	 
+	<resultMap type="usersVO" id="usersMap">
+		<result property="id" column="ID"/>
+		<result property="email" column="EMAIL"/>
+		<result property="password" column="PASSWORD"/>
+		<result property="createdAt" column="CREATED_AT"/>
+		<result property="updatedAt" column="UPDATED_AT"/>
+		<result property="enabled" column="ENABLED"/>
+		<result property="name" column="NAME"/>
+		<result property="fileGroupNo" column="FILE_GROUP_NO"/>
+		<association property="fileGroupVO" resultMap="fileGroupMap"></association>
+		<collection property="userAuthVOList" resultMap="userAuthMap"></collection>
+	</resultMap>
+	
+	<resultMap type="FileGroupVO" id="fileGroupMap">
+	    <result property="fileGroupNo" column="FILE_GROUP_NO"/>
+	    <result property="fileRegdate" column="FILE_REGDATE"/>
+	    <collection property="fileDetailVOList" resultMap="fileDetailMap"></collection>
+	</resultMap>
+	
+	<resultMap type="userAuthVO" id="userAuthMap">
+		<result property="email" column="EMAIL"/>
+		<result property="auth" column="AUTH"/>
+	</resultMap>
+	
+	<resultMap type="fileDetailVO" id="fileDetailMap">
+		<result property="fileSn" column="FILE_SN"/>
+		<result property="fileGroupNo" column="FILE_GROUP_NO"/>
+		<result property="fileOriginalName" column="FILE_ORIGINAL_NAME"/>
+		<result property="fileSaveName" column="FILE_SAVE_NAME"/>
+		<result property="fileSaveLocate" column="FILE_SAVE_LOCATE"/>
+		<result property="fileSize" column="FILE_SIZE"/>
+		<result property="fileExt" column="FILE_EXT"/>
+		<result property="fileMime" column="FILE_MIME"/>
+		<result property="fileFancysize" column="FILE_FANCYSIZE"/>
+		<result property="fileSaveDate" column="FILE_SAVE_DATE"/>
+		<result property="fileDowncount" column="FILE_DOWNCOUNT"/>
+	</resultMap>
+	 
+	<select id="findByEmail" parameterType="String" resultMap="usersMap">
+		SELECT U.ID, U.EMAIL, U.PASSWORD, U.CREATED_AT, U.UPDATED_AT, U.ENABLED
+		     , UA.AUTH
+		     , FG.FILE_REGDATE
+		     , FD.FILE_SN, FD.FILE_GROUP_NO, FD.FILE_ORIGINAL_NAME, FD.FILE_SAVE_NAME, FD.FILE_SAVE_LOCATE
+		     , FD.FILE_SIZE, FD.FILE_EXT, FD.FILE_MIME, FD.FILE_FANCYSIZE, FD.FILE_SAVE_DATE, FD.FILE_DOWNCOUNT
+		FROM   USERS U
+		LEFT OUTER JOIN USER_AUTH UA ON U.EMAIL = UA.EMAIL
+		LEFT OUTER JOIN FILE_GROUP FG ON U.FILE_GROUP_NO = FG.FILE_GROUP_NO
+		LEFT OUTER JOIN FILE_DETAIL FD ON FG.FILE_GROUP_NO = FD.FILE_GROUP_NO
+		WHERE  U.EMAIL = #{email}
+	</select>
+	
+	<!-- [프로필정보 수정] -->
+	<update id="profile" parameterType="usersVO">
+		UPDATE USERS
+		SET FILE_GROUP_NO = #{fileGroupNo}
+		WHERE EMAIL = #{email}
+	</update>
+</mapper>

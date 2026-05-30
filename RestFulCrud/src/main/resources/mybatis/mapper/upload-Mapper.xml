@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.mapper.UploadMapper">
+	   
+	   <!-- 
+	   [FILE_GROUP 테이블에 INSERT] 
+		 @param fileGroupVO
+		 @return int
+		public int insertFileGroup(FileGroupVO fileGroupVO)
+		
+		FILE_GROUP 테이블에 insert(1회 실행)
+		실행전 fileGroupVO{fileGroupNo=0,fileRegdate=null)
+		실행후 fileGroupVO{fileGroupNo=20260429001,fileRegdate=null) 왜냐하면 selectKey에 의해서..
+		public int insertFileGroup(FileGroupVO fileGroupVO)
+	    -->
+		<insert id="insertFileGroup" parameterType="fileGroupVO">
+			<selectKey resultType="long" order="BEFORE" keyProperty="fileGroupNo">
+				SELECT NVL(SUBSTR(MAX(FILE_GROUP_NO),1,8)
+				    || TRIM(TO_CHAR(SUBSTR(MAX(FILE_GROUP_NO),-3,3) + 1,'000')),
+				       TO_CHAR(SYSDATE,'YYYYMMDD"001"')) as rslt
+				FROM   FILE_GROUP
+				WHERE  SUBSTR(FILE_GROUP_NO,1,8) = TO_CHAR(SYSDATE,'YYYYMMDD')
+			</selectKey>
+			
+			INSERT INTO FILE_GROUP(FILE_GROUP_NO, FILE_REGDATE)
+			VALUES(#{fileGroupNo},SYSDATE)
+		</insert> 
+		
+		<!-- [FILE_DETAIL 테이블에 insert) 
+		  @param fileDetailVO
+		  @return int
+		public int insertFileDetail(FileDetailVO fileDetailVO)
+		  -->
+		<insert id="insertFileDetail">
+			<selectKey resultType="int" order="BEFORE" keyProperty="fileSn">
+				SELECT NVL(MAX(FILE_SN),0)+1 FROM FILE_DETAIL
+				WHERE  FILE_GROUP_NO = #{fileGroupNo}
+			</selectKey>
+		
+			INSERT INTO FILE_DETAIL(FILE_SN, FILE_GROUP_NO, FILE_ORIGINAL_NAME, FILE_SAVE_NAME, FILE_SAVE_LOCATE
+					, FILE_SIZE, FILE_EXT, FILE_MIME, FILE_FANCYSIZE, FILE_SAVE_DATE
+					, FILE_DOWNCOUNT)
+			VALUES(#{fileSn},#{fileGroupNo},#{fileOriginalName},#{fileSaveName},#{fileSaveLocate}
+				  ,#{fileSize},#{fileExt},#{fileMime},#{fileFancysize},SYSDATE
+				  ,#{fileDowncount})
+		</insert>
+</mapper>
+
+
+
+
+
+
+
+
+

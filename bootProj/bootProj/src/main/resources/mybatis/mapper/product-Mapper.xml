@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.mapper.ProductMapper">
+	
+	<!-- 상품 목록 select - get - R
+	public List<ProductVO> products();	
+									parameterType 생략
+	-->
+	<select id="products" resultType="productVO">
+		SELECT PRODUCT_ID, PNAME, UNIT_PRICE, DESCRIPTION, MANUFACTURER
+		     , CATEGORY, UNITS_IN_STOCK, CONDITION, FILENAME, QUANTITY 
+		FROM   PRODUCT
+		ORDER BY PRODUCT_ID DESC
+	</select>
+	
+	<!-- 상품 등록
+	ProductVO(productId=P1251, pname=개똥이, unitPrice=12000, description=개똥이 여행, manufacturer=Apple
+		, category=Smart Phone, unitsInStock=1000, condition=New, filename=null, quantity=0
+		, fileGroupNo=20260511001)
+	 
+	public int processAddProduct(ProductVO productVO);
+	-->
+	<insert id="processAddProduct" parameterType="productVO">
+		<selectKey resultType="String" order="BEFORE" keyProperty="productId">
+			SELECT  SUBSTR(MAX(PRODUCT_ID),1,1)
+			     || TRIM(TO_CHAR(SUBSTR(MAX(PRODUCT_ID),2) + 1,'0000'))
+			FROM   PRODUCT
+		</selectKey>
+		Insert into PRODUCT (PRODUCT_ID,PNAME,UNIT_PRICE,DESCRIPTION,MANUFACTURER
+			,CATEGORY,units_in_stock,CONDITION,FILENAME,QUANTITY
+			<if test="fileGroupNo!=null and fileGroupNo!=''">
+				,FILE_GROUP_NO
+			</if>
+			) 
+		values (#{productId},#{pname},#{unitPrice},#{description},#{manufacturer}
+			,#{category},#{unitsInStock},#{condition},null,0
+			<if test="fileGroupNo!=null and fileGroupNo!=''">
+				,#{fileGroupNo}
+			</if>
+			)
+	</insert>
+	
+	<!-- 상품 상세
+	ProductVO(productId=P1251, pname=개똥이, unitPrice=12000, description=개똥이 여행, manufacturer=Apple
+		, category=Smart Phone, unitsInStock=1000, condition=New, filename=null, quantity=0)
+	
+	public ProductVO product(String productId);
+	 -->
+	<select id="product" parameterType="String" resultType="productVO">
+		SELECT PRODUCT_ID, PNAME, UNIT_PRICE, DESCRIPTION, MANUFACTURER
+		     , CATEGORY, UNITS_IN_STOCK, CONDITION, FILENAME, QUANTITY 
+		FROM   PRODUCT
+		WHERE  PRODUCT_ID = #{productId}
+	</select>
+	
+	<!-- 상품 변경 실행 
+	ProductVO(productId=P1251, pname=개똥이, unitPrice=12000, description=개똥이 여행, manufacturer=Apple
+		, category=Smart Phone, unitsInStock=1000, condition=New, filename=null, quantity=0)
+	
+	[ProductMapper인터페이스]
+	public int processEditProduct(ProductVO productVO);
+	-->
+	<update id="processEditProduct" parameterType="productVO">
+		UPDATE PRODUCT
+		SET    PNAME=#{pname}, UNIT_PRICE=#{unitPrice}, DESCRIPTION=#{description}, MANUFACTURER=#{manufacturer}
+			 , CATEGORY=#{category}, UNITS_IN_STOCK=#{unitsInStock}, CONDITION=#{condition}
+			 <if test="filename!=null and filename!=''">
+			 	, FILENAME=#{filename}
+			 </if>
+			 , QUANTITY=0
+		WHERE  PRODUCT_ID=#{productId}
+	</update>
+	
+	<!-- 상품 삭제 실행 
+	ProductVO(productId=P1251, pname=개똥이, unitPrice=12000, description=개똥이 여행, manufacturer=Apple
+		, category=Smart Phone, unitsInStock=1000, condition=New, filename=null, quantity=0)
+	
+	[ProductMapper인터페이스]
+	public int processDeleteProduct(ProductVO productVO);
+	-->
+	<delete id="processDeleteProduct" parameterType="productVO">
+		DELETE FROM PRODUCT
+		WHERE  PRODUCT_ID = #{productId}
+	</delete>
+</mapper>
+
+
+
+
+
+
+
